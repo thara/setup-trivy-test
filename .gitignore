@@ -1,0 +1,11 @@
+# Trivy cache
+.trivy/
+
+# Binary directories
+bins/
+custom-bins/
+trivy-bin/
+
+# OS files
+.DS_Store
+Thumbs.db

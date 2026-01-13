@@ -1,0 +1,16 @@
+{
+  "name": "trivy-test-app",
+  "version": "1.0.0",
+  "description": "Test application for Trivy scanning",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "dependencies": {
+    "express": "4.18.2",
+    "lodash": "4.17.21"
+  },
+  "devDependencies": {
+    "jest": "29.5.0"
+  }
+}

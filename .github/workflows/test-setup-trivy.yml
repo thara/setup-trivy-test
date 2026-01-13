@@ -1,0 +1,147 @@
+name: Test setup-trivy Action
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  test-latest:
+    name: Test latest version (no cache)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout test repo
+        uses: actions/checkout@v4
+
+      - name: Install Trivy (latest)
+        uses: thara/setup-trivy@fix/pin-trivy-install-script-ref
+
+      - name: Verify Trivy is installed
+        run: |
+          trivy --version
+          which trivy
+
+      - name: Run Trivy scan
+        run: trivy fs --scanners vuln,misconfig .
+
+  test-specific-version:
+    name: Test specific version without cache
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout test repo
+        uses: actions/checkout@v4
+
+      - name: Install Trivy v0.68.2
+        uses: thara/setup-trivy@fix/pin-trivy-install-script-ref
+        with:
+          version: v0.68.2
+
+      - name: Verify Trivy version
+        run: |
+          trivy --version
+          trivy --version | grep "0.68.2"
+
+      - name: Run Trivy scan
+        run: trivy fs --scanners vuln,misconfig .
+
+  test-with-cache:
+    name: Test with caching enabled
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout test repo
+        uses: actions/checkout@v4
+
+      - name: Install Trivy with cache
+        uses: thara/setup-trivy@fix/pin-trivy-install-script-ref
+        with:
+          version: v0.68.2
+          cache: true
+
+      - name: Verify Trivy is installed
+        run: |
+          trivy --version
+          which trivy
+
+      - name: Run Trivy scan
+        run: trivy image --severity HIGH,CRITICAL alpine:latest
+
+  test-custom-path:
+    name: Test with custom path
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout test repo
+        uses: actions/checkout@v4
+
+      - name: Install Trivy to custom path
+        uses: thara/setup-trivy@fix/pin-trivy-install-script-ref
+        with:
+          version: v0.61.0
+          cache: true
+          path: "./custom-bins"
+
+      - name: Verify Trivy is installed in custom path
+        run: |
+          trivy --version
+          ls -la ./custom-bins/trivy-bin/
+
+      - name: Run Trivy scan
+        run: trivy fs .
+
+  test-matrix:
+    name: Test on multiple OS
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        include:
+          - os: ubuntu-latest
+            path: ./bins
+          - os: macos-latest
+            path: ./bins
+          - os: windows-latest
+            path: .\bins
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout test repo
+        uses: actions/checkout@v4
+
+      - name: Install Trivy
+        uses: thara/setup-trivy@fix/pin-trivy-install-script-ref
+        with:
+          version: v0.68.2
+          cache: true
+          path: ${{ matrix.path }}
+
+      - name: Verify Trivy is installed
+        run: trivy --version
+
+      - name: Run Trivy scan (Linux/macOS)
+        if: runner.os != 'Windows'
+        run: trivy fs --scanners vuln .
+
+      - name: Run Trivy scan (Windows)
+        if: runner.os == 'Windows'
+        run: trivy fs --scanners vuln .
+
+  test-vulnerability-scan:
+    name: Test actual vulnerability scanning
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout test repo
+        uses: actions/checkout@v4
+
+      - name: Install Trivy
+        uses: thara/setup-trivy@fix/pin-trivy-install-script-ref
+        with:
+          version: v0.68.2
+          cache: true
+
+      - name: Scan Dockerfile
+        run: trivy config Dockerfile
+
+      - name: Scan filesystem
+        run: trivy fs --scanners vuln,misconfig,secret .
+
+      - name: Scan container image
+        run: trivy image alpine:3.18
